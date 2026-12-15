@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EDU LIDER — API integratsiya demo</title>
+<style>
+body{margin:0;background:#0b0b0d;color:#f7f5ef;font-family:Arial,sans-serif}
+header,nav{padding:18px 5%;border-bottom:1px solid #39393d}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.brand{color:#d8b45a;font-weight:800;font-size:24px}.brand small{display:block;color:#aaa;font-size:11px;letter-spacing:2px;margin-top:4px}
+nav{display:flex;gap:8px;flex-wrap:wrap}button{background:#252529;color:#fff;border:1px solid #45454a;padding:10px 14px;border-radius:8px;cursor:pointer}button:hover{border-color:#d8b45a;color:#d8b45a}
+main{max-width:950px;margin:25px auto;padding:0 16px}.card{background:#19191d;border:1px solid #39393d;border-radius:14px;padding:20px;margin-bottom:15px}
+h1,h2,h3{color:#d8b45a}p{color:#bbb;line-height:1.5}input,select{display:block;width:100%;box-sizing:border-box;margin:8px 0 13px;padding:11px;border-radius:8px;border:1px solid #45454a;background:#101013;color:#fff}
+.page{display:none}.page.active{display:block}.muted{color:#999;font-size:13px}.status{padding:10px;background:#262116;border-left:3px solid #d8b45a;border-radius:5px;color:#eee;white-space:pre-wrap}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.tag{color:#d8b45a;border:1px solid #d8b45a;border-radius:20px;padding:5px 9px;font-size:12px}
+</style></head>
+<body>
+<header><div class="brand">EDU LIDER<small>LLC (Malak) · LEARN. LEAD. CREATE.</small></div><span class="tag">API bilan integratsiya demo</span></header>
+<nav>
+<button onclick="page('account')">Akkaunt</button><button onclick="page('profile')">Profil</button><button onclick="page('premium')">Premium</button><button onclick="page('mock')">Mock test</button>
+</nav>
+<main>
+<section id="account" class="page active">
+<h1>Akkaunt</h1><div class="row">
+<div class="card"><h3>Ro‘yxatdan o‘tish</h3><label>Email</label><input id="regEmail" type="email" placeholder="email@example.com"><label>Parol (kamida 10 belgi)</label><input id="regPass" type="password" minlength="10"><button onclick="register()">Ro‘yxatdan o‘tish</button></div>
+<div class="card"><h3>Kirish</h3><label>Email</label><input id="loginEmail" type="email" placeholder="email@example.com"><label>Parol</label><input id="loginPass" type="password"><button onclick="login()">Kirish</button></div>
+</div><div id="accountMsg" class="status">API manzili: http://127.0.0.1:8000</div></section>
+
+<section id="profile" class="page"><h1>Profil</h1><div class="card"><p id="userInfo">Avval tizimga kiring.</p><button onclick="loadProfile()">Profilni yangilash</button><h3>Mock testlar tarixi</h3><div id="testHistory" class="muted">Ma’lumot yo‘q.</div></div></section>
+
+<section id="premium" class="page"><h1>Premium rejasi</h1><p>Bu demo reja tanlovini server bazasiga yozadi. To‘lov olinmaydi.</p><div class="row">
+<div class="card"><h3>Free</h3><p>0 so‘m</p><button onclick="setPlan('Free')">Free tanlash</button></div>
+<div class="card"><h3>Premium oylik</h3><p>Narx belgilanadi</p><button onclick="setPlan('Premium oylik')">Oylik tanlash</button></div>
+<div class="card"><h3>Premium yillik</h3><p>Narx belgilanadi</p><button onclick="setPlan('Premium yillik')">Yillik tanlash</button></div>
+</div></section>
+
+<section id="mock" class="page"><h1>Mock testga yozilish</h1><div class="card"><p><b>40 000 so‘m</b> — rejalashtirilgan qatnashish to‘lovi. Bu API demo faqat so‘rovni bazaga saqlaydi, to‘lovni amalga oshirmaydi.</p><label>Imtihon turi</label><select id="exam"><option>IELTS</option><option>Digital SAT</option><option>CEFR</option><option>TOEFL iBT</option><option>Milliy sertifikat</option></select><button onclick="submitMock()">So‘rov yuborish</button></div></section>
+
+<div id="globalMsg" class="status">Holat: API bilan ishlashga tayyor.</div>
+<p class="muted">Xavfsizlik eslatmasi: bu lokal sinov. Demo session ID haqiqiy xavfsiz login tokeni emas. Ommaviy internetga joylamang va haqiqiy shaxsiy ma’lumot ishlatmang.</p>
+</main>
+<script>
+const API = "http://127.0.0.1:8000";
+let currentUser = null;
+let sessionId = null;
+function page(id){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function msg(t){document.getElementById('globalMsg').textContent=t}
+async function call(path,method='GET',body=null){
+ const opts={method,headers:{'Content-Type':'application/json'}};
+ if(body)opts.body=JSON.stringify(body);
+ const r=await fetch(API+path,opts);
+ const data=await r.json().catch(()=>({detail:'Server javobi o‘qilmadi'}));
+ if(!r.ok)throw new Error(data.detail||('HTTP '+r.status));
+ return data;
+}
+function setUser(data){currentUser=data.user;sessionId=data.demo_session_id;document.getElementById('userInfo').textContent=`ID: ${currentUser.id} | Email: ${currentUser.email} | Reja: ${currentUser.plan}`;msg('Tizimga kirdingiz. Demo session ID: '+sessionId)}
+async function register(){try{const d=await call('/auth/register','POST',{email:document.getElementById('regEmail').value,password:document.getElementById('regPass').value});setUser(d);msg('Akkaunt yaratildi. '+d.warning)}catch(e){msg('Xatolik: '+e.message)}}
+async function login(){try{const d=await call('/auth/login','POST',{email:document.getElementById('loginEmail').value,password:document.getElementById('loginPass').value});setUser(d);msg('Kirish muvaffaqiyatli. '+d.warning)}catch(e){msg('Xatolik: '+e.message)}}
+async function loadProfile(){if(!currentUser){msg('Avval tizimga kiring.');return}try{const d=await call('/profile/'+currentUser.id);document.getElementById('userInfo').textContent=`ID: ${d.user.id} | ${d.user.email} | Reja: ${d.user.plan}`;document.getElementById('testHistory').textContent=d.mock_tests.length?d.mock_tests.map(x=>`#${x.id} ${x.exam_type} — ${x.fee_uzs} UZS — ${x.status} — ${x.submitted_at}`).join('\\n'):'Hozircha mock test yo‘q.';msg('Profil serverdan yangilandi.')}catch(e){msg('Xatolik: '+e.message)}}
+async function setPlan(plan){if(!currentUser){msg('Avval akkauntga kiring.');page('account');return}try{const d=await call('/profile/'+currentUser.id+'/plan','POST',{plan});currentUser=d.user;document.getElementById('userInfo').textContent=`ID: ${d.user.id} | ${d.user.email} | Reja: ${d.user.plan}`;msg('Reja bazaga saqlandi. '+d.note)}catch(e){msg('Xatolik: '+e.message)}}
+async function submitMock(){if(!currentUser){msg('Avval akkauntga kiring.');page('account');return}try{const d=await call('/mock-tests/'+currentUser.id,'POST',{exam_type:document.getElementById('exam').value});msg('Mock test so‘rovi saqlandi: '+JSON.stringify(d.request,null,2)+'\\n'+d.note);loadProfile()}catch(e){msg('Xatolik: '+e.message)}}
+</script></body></html>
